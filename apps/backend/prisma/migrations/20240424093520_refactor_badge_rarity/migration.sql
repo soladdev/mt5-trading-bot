@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Badge" ALTER COLUMN "rarity" SET DATA TYPE TEXT;
