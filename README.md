@@ -8,6 +8,8 @@ The codebase is organised as a **TypeScript monorepo** (`pnpm` workspaces + **Tu
 
 ---
 
+<img width="1907" height="896" alt="teddis" src="https://github.com/user-attachments/assets/272d4c7f-9401-4d32-a5be-423511918921" />
+
 ## Architecture overview
 
 ```mermaid
