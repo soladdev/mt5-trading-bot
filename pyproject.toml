@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mt5-live-trading-bot"
+description = "MetaTrader 5 live trading bot using the Sunrise Ogle strategy"
+readme = "README.md"
+requires-python = ">=3.9"
+dynamic = ["version"]
+dependencies = [
+    "MetaTrader5>=5.0.45; sys_platform == 'win32'",
+    "matplotlib>=3.5",
+    "numpy>=1.24",
+    "pandas>=1.5",
+]
+
+[project.optional-dependencies]
+backtest = ["backtrader>=1.9.76"]
+build = ["pyinstaller>=5.13"]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.gui-scripts]
+mt5-bot = "mt5_bot.gui.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mt5_bot.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+# Only tests/ is collected. Scripts in tools/ can place real orders.
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["*.md", "legacy", "strategies", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]  # the formatter handles code; long log messages stay on one line

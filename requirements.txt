@@ -1,0 +1,6 @@
+# Runtime dependencies. Install with: pip install -r requirements.txt
+# Tkinter comes with Python.
+MetaTrader5>=5.0.45
+matplotlib>=3.5
+numpy>=1.24
+pandas>=1.5
