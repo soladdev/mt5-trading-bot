@@ -28,6 +28,12 @@ def test_order_execution(symbol="XAGUSD", volume=0.01):
     
     print(f"📊 Account: {account_info.login} | Balance: ${account_info.balance:.2f}")
     
+    # Safety: these are real orders, so only ever send them on a demo account
+    if account_info.trade_mode != mt5.ACCOUNT_TRADE_MODE_DEMO:
+        print("❌ This is not a demo account. Refusing to send a test order.")
+        mt5.shutdown()
+        return False
+    
     # Get symbol info
     symbol_info = mt5.symbol_info(symbol)
     if symbol_info is None:

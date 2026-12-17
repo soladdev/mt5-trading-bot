@@ -13,6 +13,7 @@ from mt5_bot.settings import (
     CHART_DISPLAY_BARS,
     MIN_BARS_REQUIRED,
 )
+from mt5_bot.trading.connection import account_may_trade
 
 CANDLE_CLOSE_WINDOW_SECONDS = 10  # how long after a 5-minute mark to look for the new candle
 PHASE_SUMMARY_SECONDS = 60
@@ -31,9 +32,19 @@ class MonitorMixin:
         if self.monitoring_active:
             return
 
+        if not account_may_trade(mt5.account_info()):
+            self.terminal_log(
+                "[X] Cannot start monitoring: this is not a demo account. Log in to a demo account in MetaTrader 5.",
+                "ERROR",
+                critical=True,
+            )
+            self.status_label.config(text="Not started: log in to a DEMO account")
+            return
+
         # PERSISTENCE: Try to load previous state
         self.load_strategy_state()
 
+        self.first_candle_seen.clear()
         self.monitoring_active = True
         self.stop_event.clear()
 

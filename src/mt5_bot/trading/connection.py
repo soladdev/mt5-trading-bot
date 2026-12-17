@@ -3,7 +3,20 @@
 import time
 
 from mt5_bot.dependencies import DEPENDENCIES_AVAILABLE, mt5
-from mt5_bot.settings import MAX_RECONNECT_ATTEMPTS, RECONNECT_BACKOFF_SECONDS
+from mt5_bot.settings import DEMO_ONLY, MAX_RECONNECT_ATTEMPTS, RECONNECT_BACKOFF_SECONDS
+
+
+def is_demo_account(account_info):
+    """Return True only if MetaTrader 5 says this is a demo account."""
+    return account_info is not None and account_info.trade_mode == mt5.ACCOUNT_TRADE_MODE_DEMO
+
+
+def account_may_trade(account_info):
+    """Return True if the safety lock allows orders on this account.
+
+    An unknown account counts as real, so any doubt blocks trading.
+    """
+    return not DEMO_ONLY or is_demo_account(account_info)
 
 
 class ConnectionMixin:
@@ -33,6 +46,14 @@ class ConnectionMixin:
             self.connect_button.config(text="Disconnect")
 
             self.terminal_log(f"[OK] Connected to MT5 - Account: {account_info.login}", "SUCCESS")
+            if is_demo_account(account_info):
+                self.terminal_log("[OK] Demo account - no real money at risk", "SUCCESS", critical=True)
+            elif account_may_trade(account_info):
+                self.terminal_log("[!] NOT A DEMO ACCOUNT - the bot will trade with real money", "ERROR", critical=True)
+            else:
+                self.terminal_log(
+                    "[!] NOT A DEMO ACCOUNT - trading is locked (DEMO_ONLY in settings.py)", "ERROR", critical=True
+                )
 
             return True
 

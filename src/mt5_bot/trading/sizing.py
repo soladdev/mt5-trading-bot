@@ -1,12 +1,15 @@
 """Position sizing. Pure functions with no bot state, so they are easy to test."""
 
+import math
 from typing import NamedTuple, Optional
+
+ROUNDING_TOLERANCE = 1e-9  # so that 0.3 / 0.1 counts as 3 steps, not 2.999...
 
 
 class PositionSize(NamedTuple):
     """Result of a lot-size calculation."""
 
-    lots: float  # rounded and limited to what the broker accepts
+    lots: float  # size to trade, or 0 if the smallest allowed trade risks too much
     raw_lots: float  # exact size before rounding
     stop_points: float  # stop distance in broker points
     value_per_point: float  # account currency per point for one lot
@@ -15,9 +18,9 @@ class PositionSize(NamedTuple):
 def calculate_position_size(risk_amount, stop_distance, symbol_info) -> Optional[PositionSize]:
     """Find the trade size that loses ``risk_amount`` if the stop is hit.
 
-    The result is limited to the broker's volume range. If the exact size is
-    below the minimum, the minimum is used, so the real risk can then be higher
-    than ``risk_amount``.
+    The size is rounded down to the broker's step, so the planned loss is never
+    more than ``risk_amount``. If that is below the broker's minimum, ``lots`` is
+    0 and the trade must be skipped.
 
     Returns None when the broker's figures make the calculation impossible.
     """
@@ -36,6 +39,8 @@ def calculate_position_size(risk_amount, stop_distance, symbol_info) -> Optional
 
     raw_lots = risk_amount / (stop_points * value_per_point)
     step = symbol_info.volume_step
-    lots = round(raw_lots / step) * step
-    lots = max(symbol_info.volume_min, min(lots, symbol_info.volume_max))
+    lots = round(math.floor(raw_lots / step + ROUNDING_TOLERANCE) * step, 8)
+    lots = min(lots, symbol_info.volume_max)
+    if lots < symbol_info.volume_min:
+        lots = 0.0
     return PositionSize(lots, raw_lots, stop_points, value_per_point)

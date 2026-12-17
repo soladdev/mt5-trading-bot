@@ -57,13 +57,17 @@ Any open position on a symbol counts as `IN_TRADE`, including one you opened by 
 - **Strategy values:** `strategies/sunrise_ogle_<symbol>.py`. The bot reads these as text and never runs them. Read the [policy](strategy/STRATEGY_FILES_POLICY.md) first.
 - **Adding a symbol:** add its strategy file, then add it to `SYMBOLS` and `ASSET_ALLOCATIONS`.
 
+## Safety rules
+
+- **Demo lock.** With `DEMO_ONLY = True`, `start_monitoring` and `_send_order` refuse any account that MetaTrader 5 does not report as demo. `_send_order` is the only place that sends orders, and it checks every time because the account can be switched while the bot runs.
+- **Risk limit.** `calculate_position_size` rounds down. It returns 0 lots, and the trade is skipped, if the broker's minimum would exceed the limit.
+- **Old signals.** Crossovers on the first candle seen after Start are ignored. This uses broker time only, so the PC's clock does not matter.
+
+## Volatility settings that are not used
+
+The strategy files have settings for the change in ATR, such as `LONG_USE_ATR_INCREMENT_FILTER`. The bot ignores them. In the EURUSD and XAUUSD backtests, the only code that applies them is `_handle_long_pullback_entry`, which is never reached, so the backtest results do not include them either.
+
 ## Known issues
 
-These affect trading, so they were left unchanged when the code was reorganized.
-
-1. **EURUSD and XAUUSD never trade.** Their settings require volatility to rise by a minimum amount between the signal and the breakout. The bot checks this at the signal, when the rise is always zero, so it rejects every one. The backtest checks it at the breakout. `tests/test_state_machine.py` has an expected-failure test for this.
-2. **EURJPY's volatility check is also mistimed.** It compares each signal with the previous, unrelated setup.
-3. **The minimum lot size overrides the risk limit.** See `calculate_position_size`.
-4. **The startup check compares two clocks.** Candles use broker time and `bot_startup_time` uses PC time. If the PC is ahead, new signals are ignored until broker time catches up.
-5. **Exits differ from the backtest.** The bot measures them from the closing price, the backtest from the candle's low and high.
-6. **There is no demo-account check.**
+1. **EURJPY differs from its backtest.** That backtest does apply the ATR-change settings at the breakout, in `_validate_all_entry_filters`. It rejects every trade where ATR fell, because the allowed range is impossible (minimum 0, maximum -0.002), and limits how much ATR may rise. The bot has never done this, so it takes trades the backtest would reject.
+2. **Exits differ from the backtest.** The bot measures them from the closing price, the backtest from the candle's low and high.

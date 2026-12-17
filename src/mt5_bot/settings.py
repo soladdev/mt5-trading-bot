@@ -23,6 +23,13 @@
 # Total: 100% allocation across 8 assets
 # ==========
 
+# ==========
+# SAFETY LOCK
+# ==========
+# True: the bot refuses to trade unless MetaTrader 5 is logged in to a demo account.
+# Setting this to False lets the bot trade with REAL MONEY.
+DEMO_ONLY = True
+
 # Every symbol here needs a strategies/sunrise_ogle_<symbol>.py file
 SYMBOLS = ["EURUSD", "GBPUSD", "XAUUSD", "AUDUSD", "XAGUSD", "USDCHF", "EURJPY", "USDJPY"]
 

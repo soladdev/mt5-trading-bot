@@ -105,6 +105,7 @@ class SignalMixin:
             return
         try:
             candle_time = df["time"].iloc[-1]
+            first_candle = self.first_candle_seen.setdefault(symbol, candle_time)
             state = self.strategy_states.get(symbol, {})
             if candle_time == state.get("last_crossover_check_candle"):
                 return
@@ -126,8 +127,8 @@ class SignalMixin:
                     critical=True,
                 )
 
-            # Candles from before the bot started must not trigger new setups
-            is_stale = candle_time < self.bot_startup_time
+            # The first candle opened before monitoring started, so it must not trigger a setup
+            is_stale = candle_time <= first_candle
             bullish = bool(up) and not is_stale and self._long_signal_passes_filters(symbol, indicators, df)
             if down:
                 self.terminal_log(

@@ -4,7 +4,7 @@ A Windows desktop bot that trades 8 markets automatically through MetaTrader 5. 
 
 ![Monitor window](docs/images/monitor.png)
 
-> **Warning:** The bot trades on whichever account is logged in to MetaTrader 5, including a real one. Clicking **Start Monitoring** turns on automatic orders. Use a demo account until you have tested it thoroughly.
+> **Demo accounts only.** Clicking **Start Monitoring** turns on automatic orders. The bot refuses to trade unless MetaTrader 5 is logged in to a demo account. The lock is `DEMO_ONLY` in `src/mt5_bot/settings.py`. Turning it off lets the bot trade with real money.
 
 ## Quick start
 
@@ -48,11 +48,14 @@ The bot only buys. Each trade risks 1% of the share of the balance assigned to i
 
 ATR is the average size of recent candles.
 
+Sizes are rounded down, so the planned loss never exceeds the limit. If the broker's smallest size would still risk too much, the trade is skipped and the log says so. Small accounts will skip many trades. A sudden price jump can still lose more than planned.
+
+Signals on the first candle after you click **Start Monitoring** are ignored.
+
 ## Known issues
 
-- **EURUSD and XAUUSD never trade.** One of their filters rejects every signal. See [Architecture](docs/ARCHITECTURE.md#known-issues).
-- **Small accounts can risk more than 1%.** If the calculated size is below the broker's minimum, the minimum is used.
-- **Signals may be ignored for hours after starting** if your PC's clock is ahead of the broker's server time.
+- **EURJPY skips one of its filters.** Its backtest rejects some trades that the bot accepts. See [Architecture](docs/ARCHITECTURE.md#known-issues).
+- **Stop loss and take profit are placed slightly differently from the backtest.**
 
 ## Project layout
 
@@ -83,6 +86,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), and [the deployment guide](docs/guides/D
 
 | Problem | Try |
 |---|---|
+| Monitoring does not start | Log in to a demo account in MetaTrader 5 |
+| "Trade SKIPPED" in the log | The account is too small for that trade. Use a larger demo balance. |
 | Cannot connect | Open MetaTrader 5 and log in, then click **Connect** |
 | No signals | Check that the market is open, then look for rejected filters in the **Terminal Output** tab |
 | Symbol not found | Your broker may use another name, such as `EURUSD.a`. The bot needs the exact names above. |

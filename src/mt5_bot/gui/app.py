@@ -59,8 +59,9 @@ class TradingMonitorApp(
         self.monitor_thread = None
         self.stop_event = threading.Event()
 
-        # Crossovers on candles older than this are ignored
-        self.bot_startup_time = datetime.now()
+        # Symbol -> first candle seen after Start. Crossovers up to it are ignored.
+        # Broker time, so the PC's clock and time zone do not matter.
+        self.first_candle_seen = {}
 
         # Hourly activity summary
         self.last_hourly_summary = datetime.now()

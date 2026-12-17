@@ -74,7 +74,7 @@ def test_account():
         print("❌ No account is logged in")
         return False
     print(f"📊 Account: {account.login} on {account.server}, {account.balance} {account.currency}")
-    print("✅ Demo account" if mt5_is_demo else "⚠️  REAL ACCOUNT: the bot would trade with real money")
+    print("✅ Demo account" if mt5_is_demo else "⚠️  NOT A DEMO ACCOUNT: the bot will refuse to trade (DEMO_ONLY in settings.py)")
     return True
 
 def test_symbol_access():

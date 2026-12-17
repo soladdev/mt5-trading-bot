@@ -3,7 +3,6 @@
 import logging
 import sys
 import types
-from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,6 +19,7 @@ class FakeMT5(types.ModuleType):
     ORDER_TYPE_BUY, ORDER_TYPE_SELL = 0, 1
     ORDER_FILLING_FOK, ORDER_FILLING_IOC, ORDER_FILLING_RETURN = 0, 1, 2
     TRADE_ACTION_DEAL, ORDER_TIME_GTC, TRADE_RETCODE_DONE = 1, 0, 10009
+    ACCOUNT_TRADE_MODE_DEMO, ACCOUNT_TRADE_MODE_CONTEST, ACCOUNT_TRADE_MODE_REAL = 0, 1, 2
 
     def __init__(self):
         super().__init__("MetaTrader5")
@@ -30,9 +30,10 @@ class FakeMT5(types.ModuleType):
         self.positions = {}
         self.balance = 10_000.0
         self.retcode = self.TRADE_RETCODE_DONE
+        self.trade_mode = self.ACCOUNT_TRADE_MODE_DEMO
 
     def account_info(self):
-        return SimpleNamespace(login=1, balance=self.balance)
+        return SimpleNamespace(login=1, balance=self.balance, trade_mode=self.trade_mode)
 
     def symbol_info(self, symbol):
         return make_symbol_info()
@@ -95,7 +96,7 @@ def make_bot(mt5):
             self.state = self.strategy_states[symbol]
             self.mt5_connected = True
             self.broker_utc_offset = 2
-            self.bot_startup_time = datetime(2000, 1, 1)
+            self.first_candle_seen = {}
             self.logger = logging.getLogger("test")
             self.messages = []
 

@@ -11,15 +11,15 @@ class FilterMixin:
     """Entry filters. Each returns True when a trade is allowed."""
 
     def _validate_atr_filter(self, symbol, df, direction="LONG"):
-        """Validate ATR volatility filter - UNIVERSAL for all assets
+        """Check that volatility (ATR) is inside the symbol's allowed range.
 
-        Checks:
-        1. ATR range (min/max thresholds)
-        2. ATR increment filter (positive changes)
-        3. ATR decrement filter (negative changes)
+        The strategy files also have settings for the *change* in ATR
+        (``LONG_USE_ATR_INCREMENT_FILTER`` and similar). They are not used here,
+        because the EURUSD and XAUUSD backtests never apply them to a trade.
+        EURJPY's backtest does: see "Known issues" in docs/ARCHITECTURE.md.
 
         Returns:
-            bool: True if ATR passes all filters (or filter disabled), False otherwise
+            bool: True if ATR is in range (or filter disabled), False otherwise
         """
         if df is None or len(df) < 2 or "atr" not in df.columns:
             return True  # Cannot validate, allow to pass
@@ -52,67 +52,6 @@ class FilterMixin:
                     critical=True,
                 )
                 return False
-
-            # Check ATR increment/decrement filters
-            # CRITICAL FIX: Calculate change from SIGNAL DETECTION, not previous bar
-            # Matches strategy logic: self.entry_atr_increment = current_atr - self.signal_detection_atr
-
-            state = self.strategy_states.get(symbol, {})
-            signal_atr = state.get("signal_detection_atr")
-
-            atr_change = 0.0
-            has_valid_change = False
-
-            if signal_atr is not None and signal_atr > 0:
-                # Correct calculation: Change since signal detection (Phase 1)
-                atr_change = current_atr - signal_atr
-                has_valid_change = True
-            elif len(df) >= 2:
-                # Fallback: 1-bar change (only if signal ATR missing, e.g. after restart)
-                prev_atr = df["atr"].iloc[-2]
-                if not pd.isna(prev_atr) and prev_atr > 0:
-                    atr_change = current_atr - prev_atr
-                    has_valid_change = True
-                    self.terminal_log(f" {symbol}: Using 1-bar ATR change (Signal ATR missing)", "DEBUG")
-
-            if has_valid_change:
-                # Increment filter (positive changes)
-                incr_key = f"{direction}_USE_ATR_INCREMENT_FILTER"
-                if to_bool(config.get(incr_key, "False")) and atr_change >= 0:
-                    min_incr = float(config.get(f"{direction}_ATR_INCREMENT_MIN_THRESHOLD", 0.0))
-                    max_incr = float(config.get(f"{direction}_ATR_INCREMENT_MAX_THRESHOLD", 999.0))
-
-                    if atr_change < min_incr or atr_change > max_incr:
-                        self.terminal_log(
-                            f"[X] {symbol} {direction}: ATR increment {atr_change:+.6f} outside range [{min_incr:.6f}, {max_incr:.6f}]",
-                            "WARNING",
-                            critical=True,
-                        )
-                        return False
-                    else:
-                        self.terminal_log(
-                            f"[OK] {symbol} {direction}: ATR increment {atr_change:+.6f} OK [{min_incr:.6f}, {max_incr:.6f}]",
-                            "INFO",
-                        )
-
-                # Decrement filter (negative changes)
-                decr_key = f"{direction}_USE_ATR_DECREMENT_FILTER"
-                if to_bool(config.get(decr_key, "False")) and atr_change < 0:
-                    min_decr = float(config.get(f"{direction}_ATR_DECREMENT_MIN_THRESHOLD", -999.0))
-                    max_decr = float(config.get(f"{direction}_ATR_DECREMENT_MAX_THRESHOLD", 0.0))
-
-                    if atr_change < min_decr or atr_change > max_decr:
-                        self.terminal_log(
-                            f"[X] {symbol} {direction}: ATR decrement {atr_change:+.6f} outside range [{min_decr:.6f}, {max_decr:.6f}]",
-                            "WARNING",
-                            critical=True,
-                        )
-                        return False
-                    else:
-                        self.terminal_log(
-                            f"[OK] {symbol} {direction}: ATR decrement {atr_change:+.6f} OK [{min_decr:.6f}, {max_decr:.6f}]",
-                            "INFO",
-                        )
 
             return True
 

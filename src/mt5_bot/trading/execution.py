@@ -3,6 +3,7 @@
 from mt5_bot.dependencies import mt5, pd
 from mt5_bot.settings import ASSET_ALLOCATIONS, DEFAULT_ALLOCATION, DEFAULT_RISK_PERCENT
 from mt5_bot.strategy.values import to_float
+from mt5_bot.trading.connection import account_may_trade
 from mt5_bot.trading.sizing import calculate_position_size
 
 ORDER_MAGIC_NUMBER = 234000  # marks this bot's orders in MetaTrader 5
@@ -90,6 +91,15 @@ class ExecutionMixin:
                     critical=True,
                 )
                 return False
+            if size.lots == 0:
+                smallest_risk = symbol_info.volume_min * size.stop_points * size.value_per_point
+                self._log_lines(
+                    "WARNING",
+                    f"[X] {symbol}: Trade SKIPPED - account too small for this trade",
+                    f"   The broker's smallest size ({symbol_info.volume_min} lots) would risk "
+                    f"${smallest_risk:.2f}, but the limit is ${risk_amount:.2f}",
+                )
+                return False
             self._log_position_size(symbol, symbol_info, size, risk_amount, stop_distance, sl_multiplier)
 
             sign = 1 if direction == "LONG" else -1
@@ -156,6 +166,10 @@ class ExecutionMixin:
 
     def _send_order(self, symbol, request):
         """Send the order and log the broker's answer. Returns True if it was filled."""
+        # Checked for every order: the account can be switched in MetaTrader 5 at any time
+        if not account_may_trade(mt5.account_info()):
+            self.terminal_log(f"[X] {symbol}: Order BLOCKED - not a demo account", "ERROR", critical=True)
+            return False
         result = mt5.order_send(request)
         if result is None:
             self.terminal_log(f"[X] {symbol}: Order send failed - No response", "ERROR", critical=True)

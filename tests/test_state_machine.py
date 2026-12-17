@@ -78,17 +78,30 @@ def test_rejected_order_returns_to_scanning(make_bot, make_candles, mt5):
 def test_missed_candles_are_all_processed(make_bot, make_candles, mt5):
     bot = make_bot()
     candles = make_candles(PULLBACK)
+    bot.process(candles.iloc[:120])
     bot.process(candles.iloc[:121])
     assert bot.process(candles) == "WINDOW_OPEN"  # two candles arrive at once
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known issue: the ATR-change filter runs at the crossover, when the change is always 0, "
-    "but both symbols require a rise. They can therefore never trade. See docs/ARCHITECTURE.md.",
-)
 @pytest.mark.parametrize(("symbol", "scale"), [("EURUSD", 1.0), ("XAUUSD", 2000.0)])
-def test_symbols_with_an_atr_increment_filter_can_arm(make_bot, make_candles, symbol, scale):
+def test_atr_change_settings_do_not_block_signals(make_bot, make_candles, symbol, scale):
+    """These settings once blocked every EURUSD and gold signal. The backtests ignore them."""
     bot = make_bot(symbol, LONG_ATR_MIN_THRESHOLD="0", LONG_ATR_MAX_THRESHOLD="999")
     states = feed(bot, make_candles, [price * scale for price in SIGNAL], 119)
     assert states[-1] == "ARMED_LONG"
+
+
+def test_atr_outside_the_allowed_range_still_blocks_signals(make_bot, make_candles):
+    bot = make_bot("EURUSD", LONG_ATR_MIN_THRESHOLD="0.5", LONG_ATR_MAX_THRESHOLD="999")
+    assert feed(bot, make_candles, SIGNAL, 119)[-1] == "SCANNING"
+
+
+def test_signal_on_the_first_candle_after_starting_is_ignored(make_bot, make_candles):
+    assert feed(make_bot(), make_candles, SIGNAL, 120) == ["SCANNING"]
+
+
+@pytest.mark.parametrize("broker_time", ["2001-01-01 00:00", "2099-01-01 00:00"])
+def test_pc_clock_does_not_affect_signals(make_bot, make_candles, broker_time):
+    bot = make_bot()
+    candles = make_candles(SIGNAL, start=broker_time)
+    assert [bot.process(candles.iloc[:end]) for end in (120, 121)] == ["SCANNING", "ARMED_LONG"]
